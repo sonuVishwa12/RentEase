@@ -1,4 +1,5 @@
 package com.example.rentease_api.dto.request;
 
-public class AssignManagerRequest {
-}
+import jakarta.validation.constraints.NotNull;
+
+public record AssignManagerRequest(@NotNull Long managerId) {}
