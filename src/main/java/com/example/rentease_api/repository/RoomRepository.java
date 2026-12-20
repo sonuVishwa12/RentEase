@@ -22,7 +22,6 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     Page<Room> findByBuildingIdAndStatus(Long buildingId, RoomStatus status, Pageable pageable);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from Room r where r.id = :id")
+    @Query(value = "SELECT * FROM rooms WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<Room> findByIdForUpdate(@Param("id") Long id);
 }
