@@ -1,19 +1,24 @@
 package com.example.rentease_api.security;
 
 import com.example.rentease_api.entity.Building;
+import com.example.rentease_api.entity.Tenant;
 import com.example.rentease_api.enums.RoleName;
 import com.example.rentease_api.exception.AccessDeniedException;
 import com.example.rentease_api.exception.ResourceNotFoundException;
 import com.example.rentease_api.exception.UnauthorizedException;
 import com.example.rentease_api.repository.BuildingManagerRepository;
 import com.example.rentease_api.repository.BuildingRepository;
+import com.example.rentease_api.repository.TenancyRepository;
+import com.example.rentease_api.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +27,8 @@ public class AccessService {
 
     private final BuildingRepository buildingRepository;
     private final BuildingManagerRepository buildingManagerRepository;
+    private final TenantRepository tenantRepository;
+    private final TenancyRepository tenancyRepository;
 
     public CustomUserDetails currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -62,6 +69,19 @@ public class AccessService {
         return me.getRole() == RoleName.OWNER
                 ? buildingRepository.findIdsByOwnerId(me.getId())
                 : buildingManagerRepository.findBuildingIdsByManagerId(me.getId());
+    }
+
+    /** Owner or Manager: the tenant must have lived in one of my buildings. */
+    public Tenant requireTenantAccess(Long tenantId) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant not found"));
+        Set<Long> accessible = new HashSet<>(accessibleBuildingIds());
+        boolean allowed = tenancyRepository.findBuildingIdsByTenantId(tenantId).stream()
+                .anyMatch(accessible::contains);
+        if (!allowed) {
+            throw new AccessDeniedException("This tenant is not in one of your buildings");
+        }
+        return tenant;
     }
 
     private Building findBuilding(Long id) {
