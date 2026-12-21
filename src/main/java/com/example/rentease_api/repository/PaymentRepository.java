@@ -1,8 +1,62 @@
 package com.example.rentease_api.repository;
 
 import com.example.rentease_api.entity.Payment;
+import com.example.rentease_api.enums.PaymentStatus;
+import com.example.rentease_api.enums.PaymentType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Collection;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
     boolean existsByTenancyTenantId(Long tenantId);
+
+    boolean existsByTenancyIdAndPaymentType(Long tenancyId, PaymentType paymentType);
+
+    boolean existsByTenancyIdAndPaymentTypeAndBillingMonth(Long tenancyId, PaymentType paymentType, String billingMonth);
+
+    @Query("""
+            select p from Payment p
+            where p.tenancy.tenant.id = :tenantId
+              and (:type is null or p.paymentType = :type)
+              and (:status is null or p.status = :status)
+              and (:month is null or p.billingMonth = :month)
+            order by p.id desc
+            """)
+    Page<Payment> search(@Param("tenantId") Long tenantId,
+                         @Param("type") PaymentType type,
+                         @Param("status") PaymentStatus status,
+                         @Param("month") String month,
+                         Pageable pageable);
+
+    @Query("""
+            select p from Payment p
+            where p.billingMonth = :month
+              and p.tenancy.room.building.id in :buildingIds
+              and (:type is null or p.paymentType = :type)
+              and (:status is null or p.status = :status)
+            order by p.id
+            """)
+    Page<Payment> findReport(@Param("month") String month,
+                             @Param("buildingIds") Collection<Long> buildingIds,
+                             @Param("type") PaymentType type,
+                             @Param("status") PaymentStatus status,
+                             Pageable pageable);
+
+    @Query("""
+            select coalesce(sum(p.amount), 0) from Payment p
+            where p.billingMonth = :month
+              and p.tenancy.room.building.id in :buildingIds
+              and (:type is null or p.paymentType = :type)
+              and p.status = :status
+            """)
+    BigDecimal sumReport(@Param("month") String month,
+                         @Param("buildingIds") Collection<Long> buildingIds,
+                         @Param("type") PaymentType type,
+                         @Param("status") PaymentStatus status);
 }
