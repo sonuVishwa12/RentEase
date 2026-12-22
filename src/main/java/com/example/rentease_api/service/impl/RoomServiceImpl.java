@@ -57,7 +57,7 @@ public class RoomServiceImpl implements RoomService {
     @Transactional(readOnly = true)
     public RoomResponse get(Long id) {
         Room room = findRoom(id);
-        accessService.requireBuildingAccess(room.getBuilding().getId());
+        accessService.requireRoomView(room);
         return RoomResponse.from(room);
     }
 

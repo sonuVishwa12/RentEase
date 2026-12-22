@@ -1,6 +1,7 @@
 package com.example.rentease_api.security;
 
 import com.example.rentease_api.entity.Building;
+import com.example.rentease_api.entity.Room;
 import com.example.rentease_api.entity.Tenant;
 import com.example.rentease_api.enums.RoleName;
 import com.example.rentease_api.exception.AccessDeniedException;
@@ -82,6 +83,43 @@ public class AccessService {
             throw new AccessDeniedException("This tenant is not in one of your buildings");
         }
         return tenant;
+    }
+
+    /** Read access: a tenant sees only their own record; Owner and Manager follow the building rules. */
+    public Tenant requireTenantView(Long tenantId) {
+        CustomUserDetails me = currentUser();
+        if (me.getRole() == RoleName.TENANT) {
+            Tenant tenant = tenantRepository.findById(tenantId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Tenant not found"));
+            if (!tenant.getUser().getId().equals(me.getId())) {
+                throw new AccessDeniedException("You can only access your own data");
+            }
+            return tenant;
+        }
+        return requireTenantAccess(tenantId);
+    }
+
+    public Building requireBuildingView(Long buildingId) {
+        CustomUserDetails me = currentUser();
+        if (me.getRole() == RoleName.TENANT) {
+            Building building = findBuilding(buildingId);
+            if (!tenancyRepository.existsByTenantUserIdAndRoomBuildingId(me.getId(), buildingId)) {
+                throw new AccessDeniedException("You do not have access to this building");
+            }
+            return building;
+        }
+        return requireBuildingAccess(buildingId);
+    }
+
+    public void requireRoomView(Room room) {
+        CustomUserDetails me = currentUser();
+        if (me.getRole() == RoleName.TENANT) {
+            if (!tenancyRepository.existsByTenantUserIdAndRoomId(me.getId(), room.getId())) {
+                throw new AccessDeniedException("You do not have access to this room");
+            }
+            return;
+        }
+        requireBuildingAccess(room.getBuilding().getId());
     }
 
     private Building findBuilding(Long id) {

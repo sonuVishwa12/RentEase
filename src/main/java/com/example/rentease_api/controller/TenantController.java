@@ -46,13 +46,13 @@ public class TenantController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','TENANT')")
     public TenantResponse.Detail get(@PathVariable Long id) {
         return tenantService.get(id);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','TENANT')")
     public TenantResponse.Detail update(@PathVariable Long id, @Valid @RequestBody TenantUpdateRequest request) {
         return tenantService.update(id, request);
     }

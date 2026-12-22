@@ -63,7 +63,7 @@ public class BuildingServiceImpl implements BuildingService {
     @Override
     @Transactional(readOnly = true)
     public BuildingResponse get(Long id) {
-        return BuildingResponse.from(accessService.requireBuildingAccess(id));
+        return BuildingResponse.from(accessService.requireBuildingView(id));
     }
 
     @Override

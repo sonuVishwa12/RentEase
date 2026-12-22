@@ -1,5 +1,6 @@
 package com.example.rentease_api.service.impl;
 
+import com.example.rentease_api.dto.request.PayRentRequest;
 import com.example.rentease_api.dto.request.PaymentRequest;
 import com.example.rentease_api.dto.request.PaymentUpdateRequest;
 import com.example.rentease_api.dto.response.PageResponse;
@@ -9,6 +10,7 @@ import com.example.rentease_api.entity.Payment;
 import com.example.rentease_api.entity.Tenancy;
 import com.example.rentease_api.enums.PaymentStatus;
 import com.example.rentease_api.enums.PaymentType;
+import com.example.rentease_api.exception.AccessDeniedException;
 import com.example.rentease_api.exception.BadRequestException;
 import com.example.rentease_api.exception.ConflictException;
 import com.example.rentease_api.exception.ResourceNotFoundException;
@@ -16,6 +18,7 @@ import com.example.rentease_api.repository.PaymentRepository;
 import com.example.rentease_api.repository.TenancyRepository;
 import com.example.rentease_api.repository.UserRepository;
 import com.example.rentease_api.security.AccessService;
+import com.example.rentease_api.security.CustomUserDetails;
 import com.example.rentease_api.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -91,7 +94,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> listForTenant(Long tenantId, PaymentType type, PaymentStatus status,
                                                        String month, Pageable pageable) {
-        accessService.requireTenantAccess(tenantId);
+        accessService.requireTenantView(tenantId);
         if (month != null) {
             validateMonth(month);
         }
@@ -172,6 +175,33 @@ public class PaymentServiceImpl implements PaymentService {
                 new PaymentReportResponse.Summary(paid, pending, page.getTotalElements()),
                 page.getContent().stream().map(PaymentReportResponse.Item::from).toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    @Override
+    @Transactional
+    public PaymentResponse payRent(Long paymentId, PayRentRequest request) {
+        CustomUserDetails me = accessService.currentUser();
+
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        Long ownerUserId = payment.getTenancy().getTenant().getUser().getId();
+        if (!ownerUserId.equals(me.getId())) {
+            throw new AccessDeniedException("You can only pay your own rent");
+        }
+        if (payment.getPaymentType() != PaymentType.MONTHLY_RENT) {
+            throw new AccessDeniedException("Tenants can only pay monthly rent");
+        }
+        if (payment.getStatus() == PaymentStatus.PAID) {
+            throw new ConflictException("This payment is already paid");
+        }
+
+        payment.setStatus(PaymentStatus.PAID);
+        payment.setPaymentDate(LocalDate.now());
+        payment.setReferenceNumber(request.referenceNumber().trim());
+        payment.setRecordedBy(userRepository.getReferenceById(me.getId()));
+
+        return PaymentResponse.from(payment);
     }
 
     private void validateMonth(String month) {

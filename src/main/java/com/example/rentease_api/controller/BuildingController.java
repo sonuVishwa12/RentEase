@@ -44,7 +44,7 @@ public class BuildingController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','TENANT')")
     public BuildingResponse get(@PathVariable Long id) {
         return buildingService.get(id);
     }

@@ -14,6 +14,7 @@ import com.example.rentease_api.enums.RoleName;
 import com.example.rentease_api.enums.RoomStatus;
 import com.example.rentease_api.enums.TenancyStatus;
 import com.example.rentease_api.enums.UserStatus;
+import com.example.rentease_api.exception.AccessDeniedException;
 import com.example.rentease_api.exception.BadRequestException;
 import com.example.rentease_api.exception.ConflictException;
 import com.example.rentease_api.exception.ResourceNotFoundException;
@@ -24,6 +25,7 @@ import com.example.rentease_api.repository.TenancyRepository;
 import com.example.rentease_api.repository.TenantRepository;
 import com.example.rentease_api.repository.UserRepository;
 import com.example.rentease_api.security.AccessService;
+import com.example.rentease_api.security.CustomUserDetails;
 import com.example.rentease_api.service.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -116,14 +118,21 @@ public class TenantServiceImpl implements TenantService {
     @Override
     @Transactional(readOnly = true)
     public TenantResponse.Detail get(Long id) {
-        Tenant tenant = accessService.requireTenantAccess(id);
+        Tenant tenant = accessService.requireTenantView(id);
         return TenantResponse.Detail.from(tenant, latestTenancy(id));
     }
 
     @Override
     @Transactional
     public TenantResponse.Detail update(Long id, TenantUpdateRequest request) {
-        Tenant tenant = accessService.requireTenantAccess(id);
+        CustomUserDetails me = accessService.currentUser();
+        boolean isTenant = me.getRole() == RoleName.TENANT;
+
+        Tenant tenant = isTenant ? accessService.requireTenantView(id) : accessService.requireTenantAccess(id);
+
+        if (isTenant && (request.tenantType() != null || request.peopleCount() != null || request.monthlyRent() != null)) {
+            throw new AccessDeniedException("Tenants can only change their name and phone");
+        }
         Tenancy tenancy = latestTenancy(id);
         User user = tenant.getUser();
 

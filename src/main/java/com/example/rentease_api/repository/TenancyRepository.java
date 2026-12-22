@@ -26,4 +26,8 @@ public interface TenancyRepository extends JpaRepository<Tenancy, Long> {
 
     @Query("select t.room.building.id from Tenancy t where t.tenant.id = :tenantId")
     List<Long> findBuildingIdsByTenantId(@Param("tenantId") Long tenantId);
+
+    boolean existsByTenantUserIdAndRoomId(Long userId, Long roomId);
+
+    boolean existsByTenantUserIdAndRoomBuildingId(Long userId, Long buildingId);
 }
