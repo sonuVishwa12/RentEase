@@ -1,6 +1,7 @@
 package com.example.rentease_api.controller;
 
 import com.example.rentease_api.config.ApiPaths;
+import com.example.rentease_api.dto.request.PayRentRequest;
 import com.example.rentease_api.dto.request.PaymentRequest;
 import com.example.rentease_api.dto.request.PaymentUpdateRequest;
 import com.example.rentease_api.dto.response.PageResponse;
@@ -40,7 +41,7 @@ public class PaymentController {
     }
 
     @GetMapping("/tenants/{tenantId}/payments")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','TENANT')")
     public PageResponse<PaymentResponse> listForTenant(@PathVariable Long tenantId,
                                                        @RequestParam(required = false) PaymentType paymentType,
                                                        @RequestParam(required = false) PaymentStatus status,
@@ -70,5 +71,11 @@ public class PaymentController {
                                         @RequestParam(required = false) PaymentStatus status,
                                         Pageable pageable) {
         return paymentService.report(month, buildingId, paymentType, status, pageable);
+    }
+
+    @PostMapping("/payments/{id}/pay")
+    @PreAuthorize("hasRole('TENANT')")
+    public PaymentResponse pay(@PathVariable Long id, @Valid @RequestBody PayRentRequest request) {
+        return paymentService.payRent(id, request);
     }
 }

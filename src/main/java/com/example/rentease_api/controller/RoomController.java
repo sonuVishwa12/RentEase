@@ -45,7 +45,7 @@ public class RoomController {
     }
 
     @GetMapping("/rooms/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','TENANT')")
     public RoomResponse get(@PathVariable Long id) {
         return roomService.get(id);
     }

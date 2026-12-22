@@ -1,5 +1,6 @@
 package com.example.rentease_api.service;
 
+import com.example.rentease_api.dto.request.PayRentRequest;
 import com.example.rentease_api.dto.request.PaymentRequest;
 import com.example.rentease_api.dto.request.PaymentUpdateRequest;
 import com.example.rentease_api.dto.response.PageResponse;
@@ -16,4 +17,5 @@ public interface PaymentService {
     PaymentResponse update(Long id, PaymentUpdateRequest request);
     void delete(Long id);
     PaymentReportResponse report(String month, Long buildingId, PaymentType type, PaymentStatus status, Pageable pageable);
+    PaymentResponse payRent(Long paymentId, PayRentRequest request);
 }

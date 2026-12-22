@@ -3,14 +3,17 @@ package com.example.rentease_api.repository;
 import com.example.rentease_api.entity.Payment;
 import com.example.rentease_api.enums.PaymentStatus;
 import com.example.rentease_api.enums.PaymentType;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -59,4 +62,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
                          @Param("buildingIds") Collection<Long> buildingIds,
                          @Param("type") PaymentType type,
                          @Param("status") PaymentStatus status);
+
+    @Query(value = "SELECT * FROM payments WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Payment> findByIdForUpdate(@Param("id") Long id);
 }
