@@ -149,9 +149,11 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public void delete(Long id) {
         Tenant tenant = accessService.requireTenantAccess(id);
-        if (paymentRepository.existsByTenancyTenantId(id)) {
-            throw new ConflictException("Tenant has payment records; use move-out instead");
+        boolean hasActiveTenancy = tenancyRepository.findByTenantIdAndStatus(id, TenancyStatus.ACTIVE).isPresent();
+        if (hasActiveTenancy && paymentRepository.existsByTenancyTenantId(id)) {
+            throw new ConflictException("Active tenant has payment records; use move-out instead");
         }
+        paymentRepository.deleteByTenancyTenantId(id);
         for (Tenancy tenancy : tenancyRepository.findByTenantId(id)) {
             if (tenancy.getStatus() == TenancyStatus.ACTIVE) {
                 Room room = roomRepository.findByIdForUpdate(tenancy.getRoom().getId())

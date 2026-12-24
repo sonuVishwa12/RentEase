@@ -19,6 +19,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     boolean existsByTenancyTenantId(Long tenantId);
 
+    void deleteByTenancyTenantId(Long tenantId);
+
     boolean existsByTenancyIdAndPaymentType(Long tenancyId, PaymentType paymentType);
 
     boolean existsByTenancyIdAndPaymentTypeAndBillingMonth(Long tenancyId, PaymentType paymentType, String billingMonth);
