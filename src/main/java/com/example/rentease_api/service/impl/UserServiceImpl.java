@@ -1,6 +1,7 @@
 package com.example.rentease_api.service.impl;
 
 import com.example.rentease_api.dto.request.CreateManagerRequest;
+import com.example.rentease_api.dto.response.PageResponse;
 import com.example.rentease_api.dto.response.UserResponse;
 import com.example.rentease_api.entity.Role;
 import com.example.rentease_api.entity.User;
@@ -11,6 +12,7 @@ import com.example.rentease_api.repository.RoleRepository;
 import com.example.rentease_api.repository.UserRepository;
 import com.example.rentease_api.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,5 +44,12 @@ public class UserServiceImpl implements UserService {
                 .status(UserStatus.ACTIVE)
                 .build();
         return UserResponse.from(userRepository.save(manager));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<UserResponse> listManagers(Pageable pageable) {
+        return PageResponse.of(userRepository.findByRoleName(RoleName.MANAGER, pageable)
+                .map(UserResponse::from));
     }
 }
