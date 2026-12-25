@@ -18,4 +18,5 @@ public interface BuildingManagerRepository extends JpaRepository<BuildingManager
 
     @Query("select bm.building.id from BuildingManager bm where bm.manager.id = :managerId")
     List<Long> findBuildingIdsByManagerId(@Param("managerId") Long managerId);
+    void deleteByManagerId(Long managerId);
 }
