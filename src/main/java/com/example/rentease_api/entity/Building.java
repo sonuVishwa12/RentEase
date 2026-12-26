@@ -30,4 +30,7 @@ public class Building extends BaseEntity {
 
     @Column(nullable = false, length = 255)
     private String location;
+
+    @Column(name = "image_base64", columnDefinition = "LONGTEXT")
+    private String imageBase64;
 }
