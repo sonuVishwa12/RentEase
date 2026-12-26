@@ -189,8 +189,10 @@ public class PaymentServiceImpl implements PaymentService {
         if (!ownerUserId.equals(me.getId())) {
             throw new AccessDeniedException("You can only pay your own rent");
         }
-        if (payment.getPaymentType() != PaymentType.MONTHLY_RENT) {
-            throw new AccessDeniedException("Tenants can only pay monthly rent");
+        if (payment.getPaymentType() != PaymentType.MONTHLY_RENT
+                && payment.getPaymentType() != PaymentType.WATER_BILL
+                && payment.getPaymentType() != PaymentType.ELECTRICITY_BILL) {
+            throw new AccessDeniedException("Tenants can only pay monthly rent, water bill, or electricity bill");
         }
         if (payment.getStatus() == PaymentStatus.PAID) {
             throw new ConflictException("This payment is already paid");
