@@ -46,6 +46,7 @@ public class BuildingServiceImpl implements BuildingService {
                 .owner(owner)
                 .name(request.name().trim())
                 .location(request.location().trim())
+                .imageBase64(request.imageBase64())
                 .build();
         return BuildingResponse.from(buildingRepository.save(building));
     }
@@ -72,6 +73,9 @@ public class BuildingServiceImpl implements BuildingService {
         Building building = accessService.requireBuildingOwner(id);
         building.setName(request.name().trim());
         building.setLocation(request.location().trim());
+        if (request.imageBase64() != null) {
+            building.setImageBase64(request.imageBase64());
+        }
         return BuildingResponse.from(buildingRepository.save(building));
     }
 
