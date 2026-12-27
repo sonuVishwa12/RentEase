@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 public interface BuildingRepository extends JpaRepository<Building, Long> {
@@ -19,4 +21,6 @@ public interface BuildingRepository extends JpaRepository<Building, Long> {
     @Query("select b from Building b where b.id in "
             + "(select bm.building.id from BuildingManager bm where bm.manager.id = :managerId)")
     Page<Building> findAssignedToManager(@Param("managerId") Long managerId, Pageable pageable);
+
+    long countByIdInAndCreatedAtBefore(Collection<Long> ids, LocalDateTime before);
 }
