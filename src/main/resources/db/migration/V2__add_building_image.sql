@@ -1,0 +1,2 @@
+ALTER TABLE buildings
+    ADD COLUMN image_base64 LONGTEXT NULL;
